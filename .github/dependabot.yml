@@ -1,7 +1,9 @@
 # Dependabot: weekly, grouped, small PR queue (quiet by design).
 #  - security updates are bundled into ONE grouped PR instead of one PR per advisory
-#  - routine version updates run weekly, minor+patch grouped, majors left ungrouped
-#  - at most 3 open PRs per ecosystem
+#  - routine version-update PRs are OFF (open-pull-requests-limit: 0): they only
+#    produced major-version noise (eslint 10, typescript 6/7, actions v7...).
+#    Security updates are not affected by that setting.
+#  - the weekly schedule is kept so version updates can be re-enabled by raising the limit
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -9,7 +11,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     groups:
       security-updates:
         applies-to: security-updates
@@ -22,7 +24,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     groups:
       security-updates:
         applies-to: security-updates
