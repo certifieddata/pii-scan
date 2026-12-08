@@ -11,15 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write  # required for npm provenance (OIDC)
+      id-token: write  # npm trusted publishing (OIDC) + provenance
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing (OIDC) needs npm >= 11.5.1 on Node >= 22.14.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@latest
+          npm --version
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -41,14 +47,13 @@ jobs:
           else
             echo "already_published=false" >> $GITHUB_OUTPUT
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+      # npm trusted publishing (OIDC): no npm token. Uses the npm CLI directly
+      # (pnpm publish has had OIDC regressions). Trusted publisher on npmjs.com:
+      # repo certifieddata/pii-scan, workflow publish.yml, no environment.
       - name: Publish with provenance
         if: steps.version_check.outputs.already_published == 'false'
-        run: pnpm publish --access public --no-git-checks --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance
 
       - name: Skip (already published)
         if: steps.version_check.outputs.already_published == 'true'
