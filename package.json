@@ -1,6 +1,6 @@
 {
   "name": "@certifieddata/pii-scan",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Local PII risk scanner for datasets \u00e2\u20ac\u201d identifies columns likely containing personal data before synthetic generation",
   "type": "module",
   "bin": {
@@ -16,14 +16,15 @@
   },
   "files": [
     "dist",
+    "!dist/*.test.*",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "tsc -p tsconfig.json && node --test dist/scanner.test.js dist/cli.test.js",
-    "test:unit": "node --test dist/scanner.test.js",
+    "test": "tsc -p tsconfig.json && node --test dist/scanner.test.js dist/cli.test.js dist/handoff.test.js dist/sarif.test.js",
+    "test:unit": "node --test dist/scanner.test.js dist/handoff.test.js dist/sarif.test.js",
     "test:cli": "node --test dist/cli.test.js",
     "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
   },

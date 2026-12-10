@@ -17,4 +17,6 @@
  */
 export { scanContent, scanColumns } from "./scanner.js";
 export { PII_PATTERNS, SUSPICIOUS_COLUMN_NAMES } from "./patterns.js";
+export { buildHandoff, handoffContinueUrl } from "./handoff.js";
+export { buildSarif } from "./sarif.js";
 //# sourceMappingURL=index.js.map
