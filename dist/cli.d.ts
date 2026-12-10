@@ -9,6 +9,10 @@
  *   npx @certifieddata/pii-scan ./dataset.csv
  *   npx @certifieddata/pii-scan ./records.json
  *   npx @certifieddata/pii-scan ./data.csv --json        # JSON output
+ *   npx @certifieddata/pii-scan ./data.csv --sarif       # SARIF 2.1.0 output
+ *   npx @certifieddata/pii-scan ./data.csv --emit-handoff
+ *   npx @certifieddata/pii-scan ./data.csv --output-handoff handoff.json
+ *   npx @certifieddata/pii-scan ./data.csv --open-generate
  *   npx @certifieddata/pii-scan ./data.csv --no-color    # plain text
  *
  * DISCLAIMER: This tool is a diagnostic aid, not a compliance control.

@@ -115,7 +115,7 @@ console.log(result.summary);       // Human-readable summary
 
 // Scan pre-parsed columns
 const columns = {
-  email: ["alice@example.com", "bob@example.com"],
+  email: customerEmails,   // string[] of addresses
   age:   ["28", "34"],
 };
 const result2 = scanColumns(columns, "dataset.json");
