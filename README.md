@@ -1,5 +1,10 @@
 # @certifieddata/pii-scan
 
+## Direction: agent acquisition and evidence
+
+This local diagnostic utility can be used in agent workflows that evaluate dataset suitability before invocation or delivery. Preserve no-network and no-telemetry guarantees; machine-readable results should remain explicit about heuristic limits. Do not send data to any hosted service or treat a clean scan as proof of privacy.
+
+
 Local PII risk scanner for datasets. Scans CSV and JSON files for likely Personally Identifiable Information patterns using regex heuristics.
 
 **Runs entirely locally. No data leaves your machine. No network calls. No telemetry.**
