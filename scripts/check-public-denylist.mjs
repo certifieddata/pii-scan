@@ -1,63 +1,91 @@
 #!/usr/bin/env node
-// Deterministic public-repo denylist check. No network, no dependencies.
-// Fails if any tracked file (including tracked dist/ build output) contains an
-// exact denylisted token. Matching is plain substring, so PII patterns and
-// fixtures are not affected unless they contain one of these exact tokens.
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+// Deterministic public-boundary check. Tokens are stored as SHA-256 hashes
+// (scripts/public-denylist.hashes.json), so this file and the hash list disclose nothing.
+// No network, no dependencies. Usage: node scripts/check-public-denylist.mjs
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SELF = 'scripts/check-public-denylist.mjs';
-const SKIP_FILES = new Set([SELF, 'pnpm-lock.yaml']);
-const SKIP_PREFIXES = ['.git/', 'node_modules/'];
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+const config = JSON.parse(readFileSync(join(here, "public-denylist.hashes.json"), "utf8"));
 
-const DENYLIST = [
-  // private repo paths
-  'certifieddata-platform',
-  'apps/next-web/',
-  'shared/metabot-content',
-  // internal domain
-  'usatmnet.com',
-  // internal server env var names
-  'DATABASE_URL',
-  'STRIPE_WEBHOOK_SECRET',
-  'STRIPE_SECRET_KEY',
-  'CERT_SIGNING_KEY_ID',
-  'AGENT_PAYMENT_GATE_ENABLED',
-  'X402_LIVE_ENABLED',
-  'MACHINE_PAYMENTS_LIVE_ENABLED',
-  // internal DB table names
-  'certificate_signing_keys',
-  'audit_vault_records',
-  'payment_receipts',
-  'dataset_licenses',
-  'rate_limits',
-];
+const MAX_PARTS = 12;
+const ALWAYS_EXCLUDE = new Set([
+  "scripts/check-public-denylist.mjs",
+  "scripts/public-denylist.hashes.json",
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "yarn.lock",
+]);
+const exclude = new Set([...ALWAYS_EXCLUDE, ...(config.excludeFiles || [])]);
+const allowHash = config.allowHashInFiles || {};
 
-const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  .split('\0')
+const hashToCategory = new Map();
+for (const [category, hashes] of Object.entries(config.categories || {})) {
+  for (const h of hashes) hashToCategory.set(String(h).toLowerCase(), category);
+}
+
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+const strip = (s) => s.replace(/^[./-]+|[./-]+$/g, "");
+
+function candidates(line) {
+  const out = new Set();
+  for (const raw of line.split(/[^A-Za-z0-9_./@-]+/)) {
+    if (!raw) continue;
+    const toks = [raw, ...raw.split("@")];
+    for (const t0 of toks) {
+      const t = strip(t0);
+      if (!t) continue;
+      out.add(t);
+      // split into parts, remembering separators: [p0, s0, p1, s1, ...]
+      const pieces = t.split(/([./-])/);
+      const parts = [];
+      const seps = [];
+      for (let i = 0; i < pieces.length; i++) (i % 2 === 0 ? parts : seps).push(pieces[i]);
+      for (let i = 0; i < parts.length; i++) {
+        let s = parts[i];
+        out.add(s);
+        for (let j = i + 1; j < parts.length && j - i < MAX_PARTS; j++) {
+          s += seps[j - 1] + parts[j];
+          out.add(s);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
+  .split("\0")
   .filter(Boolean)
-  .filter((f) => !SKIP_FILES.has(f) && !SKIP_PREFIXES.some((p) => f.startsWith(p)));
+  .filter((f) => !exclude.has(f) && !f.split("/").includes("node_modules"));
 
 const hits = [];
-for (const file of files) {
-  let text;
-  try {
-    text = readFileSync(file, 'latin1'); // byte-wise; tokens are ASCII
-  } catch {
-    continue; // e.g. deleted in working tree
-  }
-  const lines = text.split('\n');
+for (const f of files) {
+  let buf;
+  try { buf = readFileSync(join(root, f)); } catch { continue; } // deleted / submodule
+  if (buf.includes(0)) continue; // binary
+  const lines = buf.toString("utf8").split("\n");
   lines.forEach((line, i) => {
-    const lower = line.toLowerCase();
-    for (const token of DENYLIST) {
-      if (lower.includes(token.toLowerCase())) hits.push(`${file}:${i + 1}: ${token}`);
+    const seen = new Set();
+    for (const c of candidates(line)) {
+      if (!c) continue;
+      const h = sha(c.toLowerCase());
+      const cat = hashToCategory.get(h);
+      if (!cat || seen.has(h)) continue;
+      seen.add(h);
+      if ((allowHash[h] || []).includes(f)) continue;
+      hits.push(`${f}:${i + 1}  [${cat}] ${h.slice(0, 12)}`);
     }
   });
 }
 
-if (hits.length > 0) {
-  console.error(`Public denylist check FAILED (${hits.length} hit(s)). Only the token is shown:`);
-  for (const h of hits) console.error(`  ${h}`);
+if (hits.length) {
+  console.error(`Public denylist check FAILED (${hits.length} hit(s)):`);
+  for (const h of hits) console.error("  " + h);
   process.exit(1);
 }
-console.log(`Public denylist check passed (${files.length} tracked files scanned).`);
+console.log(`Public denylist check passed (${files.length} tracked files, ${hashToCategory.size} hashed tokens).`);
