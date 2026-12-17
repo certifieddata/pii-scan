@@ -2,7 +2,8 @@
 
 ## Reporting a Vulnerability
 
-Email: **security@certifieddata.io**
+Use the contact form at <https://certifieddata.io/contact> and choose **Security**.
+This matches <https://certifieddata.io/.well-known/security.txt>.
 
 Please do not file public GitHub issues for security vulnerabilities.
 Include a description of the issue, reproduction steps, and potential impact.
@@ -39,4 +40,5 @@ or remote-reporting SDK. The package will never transmit your data anywhere.
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x   | Yes       |
+| 0.2.x   | Yes       |
+| 0.1.x   | No        |
